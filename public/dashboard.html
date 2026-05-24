@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Análise - Comparação Algoritmos de Busca em Strings</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .card.warning {
+            border-left-color: #f59e0b;
+        }
+
+        .card.success {
+            border-left-color: #10b981;
+        }
+
+        .card.info {
+            border-left-color: #3b82f6;
+        }
+
+        .card h2 {
+            color: #333;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-unit {
+            font-size: 0.9rem;
+            color: #999;
+        }
+
+        .metric-comparison {
+            font-size: 0.9rem;
+            color: #10b981;
+            margin-top: 0.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .comparison-table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .comparison-table thead {
+            background: #667eea;
+            color: white;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .comparison-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .comparison-table td:first-child {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge.best {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.worst {
+            background: #fee2e2;
+            color: #7f1d1d;
+        }
+
+        .badge.average {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .logs-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 2rem;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .logs-container h2 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        .log-entry {
+            padding: 0.75rem;
+            border-left: 3px solid #e5e7eb;
+            margin-bottom: 0.5rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .log-entry.info {
+            border-left-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .log-entry.error {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .log-entry.warn {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .log-entry.debug {
+            border-left-color: #8b5cf6;
+            background: #faf5ff;
+        }
+
+        .log-timestamp {
+            color: #999;
+            font-size: 0.8rem;
+        }
+
+        .log-message {
+            color: #333;
+            margin: 0.25rem 0;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+            margin-right: 1rem;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        .button-group {
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat {
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 2rem;
+            color: #999;
+            background: white;
+            border-radius: 12px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .metric-value {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Dashboard de Análise</h1>
+            <p class="subtitle">Comparação de Algoritmos de Busca em Strings com OpenTelemetry</p>
+        </header>
+
+        <div class="button-group">
+            <button onclick="refreshMetrics()">🔄 Atualizar</button>
+            <button onclick="clearAllMetrics()">🗑️ Limpar Dados</button>
+            <button onclick="exportMetrics()">📥 Exportar JSON</button>
+        </div>
+
+        <div class="grid" id="metrics-summary">
+            <div class="card success">
+                <h2>Total de Execuções</h2>
+                <div class="metric-value" id="total-executions">0</div>
+            </div>
+            <div class="card info">
+                <h2>Tempo Médio</h2>
+                <div class="metric-value" id="avg-time">-</div>
+                <div class="metric-unit">ms</div>
+            </div>
+            <div class="card warning">
+                <h2>Taxa de Sucesso</h2>
+                <div class="metric-value" id="success-rate">-</div>
+                <div class="metric-unit">%</div>
+            </div>
+            <div class="card info">
+                <h2>Padrão Mais Rápido</h2>
+                <div class="metric-value" id="fastest-algo">-</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="executionTimeChart"></canvas>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="comparisonsChart"></canvas>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="occurrencesChart"></canvas>
+        </div>
+
+        <h2 style="color: white; margin-bottom: 1rem;">Comparação Detalhada</h2>
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Algoritmo</th>
+                    <th>Execuções</th>
+                    <th>Tempo Médio (ms)</th>
+                    <th>Min/Max (ms)</th>
+                    <th>Comparações Médias</th>
+                    <th>Taxa de Sucesso</th>
+                    <th>Última Execução</th>
+                </tr>
+            </thead>
+            <tbody id="comparison-tbody">
+                <tr>
+                    <td colspan="7" style="text-align: center; color: #999;">
+                        Nenhum dado disponível. Execute uma busca para iniciar.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="logs-container">
+            <h2>📝 Logs da Aplicação</h2>
+            <div id="logs-content" style="max-height: 400px; overflow-y: auto;">
+                <div class="no-data">Nenhum log registrado</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let executionTimeChart = null;
+        let comparisonsChart = null;
+        let occurrencesChart = null;
+
+        function refreshMetrics() {
+            // Esta função será integrada com a aplicação React
+            console.log('Atualizando métricas...');
+            // Implementar chamada para obter métricas da aplicação
+        }
+
+        function clearAllMetrics() {
+            if (confirm('Deseja limpar todos os dados?')) {
+                // Chamar função de limpeza
+                console.log('Limpando métricas...');
+            }
+        }
+
+        function exportMetrics() {
+            // Exportar dados em JSON
+            console.log('Exportando métricas...');
+        }
+
+        function updateCharts(metricsData) {
+            if (!metricsData || metricsData.length === 0) {
+                document.getElementById('metrics-summary').innerHTML = 
+                    '<div class="no-data">Nenhum dado para exibir</div>';
+                return;
+            }
+
+            // Atualizar gráficos
+            updateExecutionTimeChart(metricsData);
+            updateComparisonsChart(metricsData);
+            updateOccurrencesChart(metricsData);
+        }
+
+        function updateExecutionTimeChart(data) {
+            const ctx = document.getElementById('executionTimeChart').getContext('2d');
+            
+            if (executionTimeChart) {
+                executionTimeChart.destroy();
+            }
+
+            const algorithms = [...new Set(data.map(d => d.algorithmName))];
+            const datasets = algorithms.map((algo, index) => {
+                const algoData = data.filter(d => d.algorithmName === algo);
+                const times = algoData.map(d => d.executionTime);
+                const avgTime = times.reduce((a, b) => a + b, 0) / times.length;
+
+                return {
+                    label: algo,
+                    data: [avgTime],
+                    backgroundColor: `hsl(${index * 60}, 70%, 50%)`,
+                    borderColor: `hsl(${index * 60}, 70%, 30%)`,
+                    borderWidth: 2
+                };
+            });
+
+            executionTimeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Tempo Médio de Execução (ms)'],
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Tempo Médio de Execução por Algoritmo'
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateComparisonsChart(data) {
+            const ctx = document.getElementById('comparisonsChart').getContext('2d');
+            
+            if (comparisonsChart) {
+                comparisonsChart.destroy();
+            }
+
+            const algorithms = [...new Set(data.map(d => d.algorithmName))];
+            const avgComparisons = algorithms.map(algo => {
+                const algoData = data.filter(d => d.algorithmName === algo);
+                return algoData.reduce((sum, d) => sum + d.comparisons, 0) / algoData.length;
+            });
+
+            comparisonsChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: algorithms,
+                    datasets: [{
+                        label: 'Comparações Médias',
+                        data: avgComparisons,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#667eea'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Comparações Médias por Algoritmo'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateOccurrencesChart(data) {
+            const ctx = document.getElementById('occurrencesChart').getContext('2d');
+            
+            if (occurrencesChart) {
+                occurrencesChart.destroy();
+            }
+
+            const algorithms = [...new Set(data.map(d => d.algorithmName))];
+            const totalOccurrences = algorithms.map(algo => {
+                const algoData = data.filter(d => d.algorithmName === algo);
+                return algoData.reduce((sum, d) => sum + d.occurrences, 0);
+            });
+
+            occurrencesChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: algorithms,
+                    datasets: [{
+                        data: totalOccurrences,
+                        backgroundColor: [
+                            '#FF6384',
+                            '#36A2EB',
+                            '#FFCE56',
+                            '#4BC0C0',
+                            '#9966FF'
+                        ],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Total de Ocorrências Encontradas'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Inicialização
+        window.addEventListener('load', () => {
+            console.log('Dashboard carregado');
+            // Aqui seria feita a integração com a aplicação
+        });
+    </script>
+</body>
+</html>
